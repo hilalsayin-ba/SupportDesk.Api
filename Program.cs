@@ -21,6 +21,14 @@ builder.Services.AddSwaggerGen();
 
 // DbContext Yapılandırması (MySQL)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection ayarı bulunamadı. " +
+        "Geliştirme ortamında User Secrets ayarını kontrol edin.");
+}
+
 builder.Services.AddDbContext<SupportDeskDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
@@ -45,6 +53,21 @@ builder.Services.AddAuthentication(options =>
 });
 
 var app = builder.Build();
+
+// --- VERİTABANI BAŞLANGIÇ KAYITLARININ (SEED) OLUŞTURULMASI ---
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        await DbInitializer.SeedAsync(services);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Veritabanına başlangıç verileri (seed) eklenirken kritik bir hata oluştu.");
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

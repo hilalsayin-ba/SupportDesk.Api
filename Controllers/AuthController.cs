@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity; // PasswordHasher için bu kütüphane gerekli
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -24,10 +25,17 @@ namespace SupportDesk.Api.Controllers
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginDto loginDto)
         {
-            // Kullanıcıyı e-posta ve şifreye göre veritabanında buluyoruz
-            var user = _context.Users.FirstOrDefault(u => u.Email == loginDto.Email && u.PasswordHash == loginDto.PasswordHash);
+            // 1. Kullanıcıyı SADECE e-posta adresine göre veritabanından çekiyoruz
+            var user = _context.Users.FirstOrDefault(u => u.Email == loginDto.Email);
             
             if (user == null)
+                return Unauthorized(new { message = "Geçersiz e-posta veya şifre!" });
+
+            // 2. Şifreyi PasswordHasher ile doğruluyoruz
+            var passwordHasher = new PasswordHasher<User>();
+            var verificationResult = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, loginDto.Password);
+
+            if (verificationResult != PasswordVerificationResult.Success)
                 return Unauthorized(new { message = "Geçersiz e-posta veya şifre!" });
 
             // JWT Token üretimi
@@ -58,6 +66,8 @@ namespace SupportDesk.Api.Controllers
     public class LoginDto
     {
         public string Email { get; set; } = string.Empty;
-        public string PasswordHash { get; set; } = string.Empty;
+        
+        // Postman'deki istekle eşleşmesi için adını Password yaptık
+        public string Password { get; set; } = string.Empty; 
     }
 }
