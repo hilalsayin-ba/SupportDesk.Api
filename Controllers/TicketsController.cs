@@ -4,6 +4,7 @@ using SupportDesk.Api.Data;
 using SupportDesk.Api.DTOs;
 using SupportDesk.Api.Models;
 using Microsoft.AspNetCore.Authorization;
+using SupportDesk.Api.Services.Interfaces;
 
 namespace SupportDesk.Api.Controllers;
 
@@ -13,26 +14,24 @@ namespace SupportDesk.Api.Controllers;
 public class TicketsController : ControllerBase
 {
     private readonly SupportDeskDbContext _context;
+    private readonly ITicketService _ticketService;
 
-    public TicketsController(SupportDeskDbContext context)
+    public TicketsController(
+        SupportDeskDbContext context,
+        ITicketService ticketService)
     {
         _context = context;
+        _ticketService = ticketService;
     }
 
     // GET: api/tickets
     [HttpGet]
     public async Task<IActionResult> GetTickets()
     {
-        var tickets = await _context.Tickets
-            .Include(t => t.Company)
-            .Include(t => t.Customer)
-            .Include(t => t.Category)
-            .Include(t => t.AssignedStaff)
-            .ToListAsync();
-            
+        var tickets = await _ticketService.GetTicketsAsync();
+
         return Ok(tickets);
     }
-
     // POST: api/tickets (SLA Hesaplamalı Talep Oluşturma)
     [HttpPost]
     public async Task<IActionResult> CreateTicket([FromBody] CreateTicketDto dto)
@@ -70,39 +69,39 @@ public class TicketsController : ControllerBase
 
         ticket.AssignedStaffId = staffId;
         if (ticket.Status == "Yeni") ticket.Status = "İşlemde";
-        
+
         try
-    {
-        await _context.SaveChangesAsync();
-    }
-    catch (DbUpdateConcurrencyException)
-    {
-        return Conflict("Bu talep başka bir kullanıcı tarafından güncellendi. Lütfen sayfayı yenileyip tekrar deneyin.");
-    }
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict("Bu talep başka bir kullanıcı tarafından güncellendi. Lütfen sayfayı yenileyip tekrar deneyin.");
+        }
         return Ok(ticket);
     }
 
-   // PUT: api/tickets/{id}/status (Durum Güncelleme)
-[HttpPut("{id}/status")]
-public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateTicketStatusDto dto)
-{
-    var ticket = await _context.Tickets.FindAsync(id);
-    if (ticket == null) return NotFound();
-
-    // EF Core'a orijinal rowVersion değerini bildiriyoruz
-    _context.Entry(ticket).Property(t => t.RowVersion).OriginalValue = dto.RowVersion;
-
-    ticket.Status = dto.Status;
-
-    try
+    // PUT: api/tickets/{id}/status (Durum Güncelleme)
+    [HttpPut("{id}/status")]
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateTicketStatusDto dto)
     {
-        await _context.SaveChangesAsync();
-    }
-    catch (DbUpdateConcurrencyException)
-    {
-        return Conflict(new { message = "Concurrency conflict detected." });
-    }
+        var ticket = await _context.Tickets.FindAsync(id);
+        if (ticket == null) return NotFound();
 
-    return Ok(ticket);
-}
+        // EF Core'a orijinal rowVersion değerini bildiriyoruz
+        _context.Entry(ticket).Property(t => t.RowVersion).OriginalValue = dto.RowVersion;
+
+        ticket.Status = dto.Status;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { message = "Concurrency conflict detected." });
+        }
+
+        return Ok(ticket);
+    }
 }

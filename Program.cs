@@ -6,6 +6,8 @@ using System.Text.Json.Serialization;
 using SupportDesk.Api.Data;
 using SupportDesk.Api.DTOs;
 using SupportDesk.Api.Models;
+using SupportDesk.Api.Services;
+using SupportDesk.Api.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +33,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<SupportDeskDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+builder.Services.AddScoped<ITicketService, TicketService>();
 
 // Authentication & JWT Yapılandırması
 builder.Services.AddAuthentication(options =>
