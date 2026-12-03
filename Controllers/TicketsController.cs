@@ -34,28 +34,10 @@ public class TicketsController : ControllerBase
     }
     // POST: api/tickets (SLA Hesaplamalı Talep Oluşturma)
     [HttpPost]
-    public async Task<IActionResult> CreateTicket([FromBody] CreateTicketDto dto)
+    public async Task<IActionResult> CreateTicket(
+        [FromBody] CreateTicketDto dto)
     {
-        var category = await _context.Categories.FindAsync(dto.CategoryId);
-        int slaHours = category?.SlaHours ?? 24;
-
-        var ticket = new Ticket
-        {
-            TicketCode = $"TCK-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(1000, 9999)}",
-            Title = dto.Title,
-            Description = dto.Description,
-            CustomerId = dto.CustomerId,
-            CompanyId = dto.CompanyId,
-            CategoryId = dto.CategoryId,
-            Priority = dto.Priority,
-            Status = "Yeni",
-            SlaDeadline = DateTime.UtcNow.AddHours(slaHours),
-            CreatedAt = DateTime.UtcNow,
-            RowVersion = DateTime.UtcNow,
-        };
-
-        _context.Tickets.Add(ticket);
-        await _context.SaveChangesAsync();
+        var ticket = await _ticketService.CreateTicketAsync(dto);
 
         return Ok(ticket);
     }
