@@ -5,6 +5,7 @@ using SupportDesk.Api.DTOs;
 using SupportDesk.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using SupportDesk.Api.Services.Interfaces;
+using SupportDesk.Api.Services.Results;
 
 namespace SupportDesk.Api.Controllers;
 
@@ -44,23 +45,27 @@ public class TicketsController : ControllerBase
 
     // PUT: api/tickets/{id}/assign (Personele Atama)
     [HttpPut("{id}/assign")]
-    public async Task<IActionResult> AssignTicket(int id, [FromBody] int staffId)
+    public async Task<IActionResult> AssignTicket(
+        int id, [FromBody] int staffId)
     {
-        var ticket = await _context.Tickets.FindAsync(id);
-        if (ticket == null) return NotFound(new { message = "Talep bulunamadı." });
+        var result = await _ticketService.AssignTicketAsync(id, staffId);
 
-        ticket.AssignedStaffId = staffId;
-        if (ticket.Status == "Yeni") ticket.Status = "İşlemde";
-
-        try
+        if (result.Status == TicketOperationStatus.NotFound)
         {
-            await _context.SaveChangesAsync();
+            return NotFound(new { message = "Talep bulunamadı." });
         }
-        catch (DbUpdateConcurrencyException)
+
+        if (result.Status == TicketOperationStatus.Conflict)
         {
             return Conflict("Bu talep başka bir kullanıcı tarafından güncellendi. Lütfen sayfayı yenileyip tekrar deneyin.");
         }
-        return Ok(ticket);
+
+        if (result.Status == TicketOperationStatus.Success)
+        {
+            return Ok(result.Ticket);
+        }
+
+        return StatusCode(500);
     }
 
     // PUT: api/tickets/{id}/status (Durum Güncelleme)

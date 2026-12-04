@@ -1,0 +1,8 @@
+namespace SupportDesk.Api.Services.Results;
+
+public enum TicketOperationStatus
+{
+    Success = 1,
+    NotFound = 2,
+    Conflict = 3
+}

@@ -3,6 +3,7 @@ using SupportDesk.Api.Data;
 using SupportDesk.Api.Models;
 using SupportDesk.Api.Services.Interfaces;
 using SupportDesk.Api.DTOs;
+using SupportDesk.Api.Services.Results;
 
 namespace SupportDesk.Api.Services;
 
@@ -52,5 +53,44 @@ public class TicketService : ITicketService
         await _context.SaveChangesAsync();
 
         return ticket;
+    }
+
+    public async Task<TicketOperationResult> AssignTicketAsync(
+    int id, int staffId)
+    {
+        var ticket = await _context.Tickets.FindAsync(id);
+
+        if (ticket == null)
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.NotFound
+            };
+        }
+
+        ticket.AssignedStaffId = staffId;
+
+        if (ticket.Status == "Yeni")
+        {
+            ticket.Status = "İşlemde";
+        }
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.Conflict
+            };
+        }
+
+        return new TicketOperationResult
+        {
+            Status = TicketOperationStatus.Success,
+            Ticket = ticket
+        };
     }
 }
