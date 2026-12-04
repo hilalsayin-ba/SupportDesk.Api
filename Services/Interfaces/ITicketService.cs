@@ -8,7 +8,7 @@ public interface ITicketService
 {
     Task<List<TicketListResponseDto>> GetTicketsAsync();
 
-    Task<Ticket> CreateTicketAsync(CreateTicketDto dto);
+    Task<TicketOperationResult> CreateTicketAsync(CreateTicketDto dto);
 
     Task<TicketOperationResult> AssignTicketAsync(int id, int staffId);
 

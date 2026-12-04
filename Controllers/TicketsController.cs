@@ -29,11 +29,24 @@ public class TicketsController : ControllerBase
     // POST: api/tickets (SLA Hesaplamalı Talep Oluşturma)
     [HttpPost]
     public async Task<IActionResult> CreateTicket(
-        [FromBody] CreateTicketDto dto)
+    [FromBody] CreateTicketDto dto)
     {
-        var ticket = await _ticketService.CreateTicketAsync(dto);
+        var result = await _ticketService.CreateTicketAsync(dto);
 
-        return Ok(ticket);
+        if (result.Status == TicketOperationStatus.InvalidCategory)
+        {
+            return BadRequest(new
+            {
+                message = "Geçerli bir kategori seçilmelidir."
+            });
+        }
+
+        if (result.Status == TicketOperationStatus.Success)
+        {
+            return Ok(result.Ticket);
+        }
+
+        return StatusCode(500);
     }
 
     // PUT: api/tickets/{id}/assign (Personele Atama)

@@ -50,12 +50,21 @@ public class TicketService : ITicketService
             .ToListAsync();
     }
 
-    public async Task<Ticket> CreateTicketAsync(CreateTicketDto dto)
+    public async Task<TicketOperationResult> CreateTicketAsync(
+    CreateTicketDto dto)
     {
         var category = await _context.Categories
-            .FindAsync(dto.CategoryId);
+    .FindAsync(dto.CategoryId);
 
-        int slaHours = category?.SlaHours ?? 24;
+        if (category == null)
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.InvalidCategory
+            };
+        }
+
+        int slaHours = category.SlaHours;
 
         var ticket = new Ticket
         {
@@ -76,7 +85,11 @@ public class TicketService : ITicketService
 
         await _context.SaveChangesAsync();
 
-        return ticket;
+        return new TicketOperationResult
+        {
+            Status = TicketOperationStatus.Success,
+            Ticket = ticket
+        };
     }
 
     public async Task<TicketOperationResult> AssignTicketAsync(
