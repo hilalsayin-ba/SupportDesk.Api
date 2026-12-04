@@ -16,15 +16,39 @@ public class TicketService : ITicketService
         _context = context;
     }
 
-    public async Task<List<Ticket>> GetTicketsAsync()
-    {
-        return await _context.Tickets
-            .Include(t => t.Company)
-            .Include(t => t.Customer)
-            .Include(t => t.Category)
-            .Include(t => t.AssignedStaff)
-            .ToListAsync();
-    }
+    public async Task<List<TicketListResponseDto>> GetTicketsAsync()
+{
+    return await _context.Tickets
+        .AsNoTracking()
+        .Select(t => new TicketListResponseDto
+        {
+            Id = t.Id,
+            TicketCode = t.TicketCode,
+            Title = t.Title,
+            Description = t.Description,
+
+            CustomerId = t.CustomerId,
+            CustomerName = t.Customer.FullName,
+
+            CompanyId = t.CompanyId,
+            CompanyName = t.Company.Name,
+
+            CategoryId = t.CategoryId,
+            CategoryName = t.Category.Name,
+
+            AssignedStaffId = t.AssignedStaffId,
+            AssignedStaffName = t.AssignedStaff != null
+                ? t.AssignedStaff.FullName
+                : null,
+
+            Status = t.Status,
+            Priority = t.Priority,
+            SlaDeadline = t.SlaDeadline,
+            CreatedAt = t.CreatedAt,
+            RowVersion = t.RowVersion
+        })
+        .ToListAsync();
+}
 
     public async Task<Ticket> CreateTicketAsync(CreateTicketDto dto)
     {

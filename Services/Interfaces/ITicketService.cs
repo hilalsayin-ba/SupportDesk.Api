@@ -6,7 +6,7 @@ namespace SupportDesk.Api.Services.Interfaces;
 
 public interface ITicketService
 {
-    Task<List<Ticket>> GetTicketsAsync();
+    Task<List<TicketListResponseDto>> GetTicketsAsync();
 
     Task<Ticket> CreateTicketAsync(CreateTicketDto dto);
 
