@@ -17,38 +17,38 @@ public class TicketService : ITicketService
     }
 
     public async Task<List<TicketListResponseDto>> GetTicketsAsync()
-{
-    return await _context.Tickets
-        .AsNoTracking()
-        .Select(t => new TicketListResponseDto
-        {
-            Id = t.Id,
-            TicketCode = t.TicketCode,
-            Title = t.Title,
-            Description = t.Description,
+    {
+        return await _context.Tickets
+            .AsNoTracking()
+            .Select(t => new TicketListResponseDto
+            {
+                Id = t.Id,
+                TicketCode = t.TicketCode,
+                Title = t.Title,
+                Description = t.Description,
 
-            CustomerId = t.CustomerId,
-            CustomerName = t.Customer.FullName,
+                CustomerId = t.CustomerId,
+                CustomerName = t.Customer.FullName,
 
-            CompanyId = t.CompanyId,
-            CompanyName = t.Company.Name,
+                CompanyId = t.CompanyId,
+                CompanyName = t.Company.Name,
 
-            CategoryId = t.CategoryId,
-            CategoryName = t.Category.Name,
+                CategoryId = t.CategoryId,
+                CategoryName = t.Category.Name,
 
-            AssignedStaffId = t.AssignedStaffId,
-            AssignedStaffName = t.AssignedStaff != null
-                ? t.AssignedStaff.FullName
-                : null,
+                AssignedStaffId = t.AssignedStaffId,
+                AssignedStaffName = t.AssignedStaff != null
+                    ? t.AssignedStaff.FullName
+                    : null,
 
-            Status = t.Status,
-            Priority = t.Priority,
-            SlaDeadline = t.SlaDeadline,
-            CreatedAt = t.CreatedAt,
-            RowVersion = t.RowVersion
-        })
-        .ToListAsync();
-}
+                Status = t.Status,
+                Priority = t.Priority,
+                SlaDeadline = t.SlaDeadline,
+                CreatedAt = t.CreatedAt,
+                RowVersion = t.RowVersion
+            })
+            .ToListAsync();
+    }
 
     public async Task<Ticket> CreateTicketAsync(CreateTicketDto dto)
     {
@@ -89,6 +89,18 @@ public class TicketService : ITicketService
             return new TicketOperationResult
             {
                 Status = TicketOperationStatus.NotFound
+            };
+        }
+
+        var isValidStaff = await _context.Users
+    .AnyAsync(u => u.Id == staffId
+        && u.Role == UserRoles.SupportStaff);
+
+        if (!isValidStaff)
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.InvalidStaff
             };
         }
 

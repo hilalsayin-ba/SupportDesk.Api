@@ -48,6 +48,14 @@ public class TicketsController : ControllerBase
             return NotFound(new { message = "Talep bulunamadı." });
         }
 
+        if (result.Status == TicketOperationStatus.InvalidStaff)
+        {
+            return BadRequest(new
+            {
+                message = "Geçerli bir destek personeli seçilmelidir."
+            });
+        }
+
         if (result.Status == TicketOperationStatus.Conflict)
         {
             return Conflict("Bu talep başka bir kullanıcı tarafından güncellendi. Lütfen sayfayı yenileyip tekrar deneyin.");
