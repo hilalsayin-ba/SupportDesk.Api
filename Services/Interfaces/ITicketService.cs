@@ -11,4 +11,7 @@ public interface ITicketService
     Task<Ticket> CreateTicketAsync(CreateTicketDto dto);
 
     Task<TicketOperationResult> AssignTicketAsync(int id, int staffId);
+
+    Task<TicketOperationResult> UpdateStatusAsync(
+    int id, UpdateTicketStatusDto dto);
 }

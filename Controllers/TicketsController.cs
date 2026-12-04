@@ -1,8 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SupportDesk.Api.Data;
 using SupportDesk.Api.DTOs;
-using SupportDesk.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using SupportDesk.Api.Services.Interfaces;
 using SupportDesk.Api.Services.Results;
@@ -14,14 +11,10 @@ namespace SupportDesk.Api.Controllers;
 [Route("api/[controller]")]
 public class TicketsController : ControllerBase
 {
-    private readonly SupportDeskDbContext _context;
     private readonly ITicketService _ticketService;
 
-    public TicketsController(
-        SupportDeskDbContext context,
-        ITicketService ticketService)
+    public TicketsController(ITicketService ticketService)
     {
-        _context = context;
         _ticketService = ticketService;
     }
 
@@ -70,25 +63,29 @@ public class TicketsController : ControllerBase
 
     // PUT: api/tickets/{id}/status (Durum Güncelleme)
     [HttpPut("{id}/status")]
-    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateTicketStatusDto dto)
+    public async Task<IActionResult> UpdateStatus(
+        int id, [FromBody] UpdateTicketStatusDto dto)
     {
-        var ticket = await _context.Tickets.FindAsync(id);
-        if (ticket == null) return NotFound();
+        var result = await _ticketService.UpdateStatusAsync(id, dto);
 
-        // EF Core'a orijinal rowVersion değerini bildiriyoruz
-        _context.Entry(ticket).Property(t => t.RowVersion).OriginalValue = dto.RowVersion;
-
-        ticket.Status = dto.Status;
-
-        try
+        if (result.Status == TicketOperationStatus.NotFound)
         {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Conflict(new { message = "Concurrency conflict detected." });
+            return NotFound();
         }
 
-        return Ok(ticket);
+        if (result.Status == TicketOperationStatus.Conflict)
+        {
+            return Conflict(new
+            {
+                message = "Concurrency conflict detected."
+            });
+        }
+
+        if (result.Status == TicketOperationStatus.Success)
+        {
+            return Ok(result.Ticket);
+        }
+
+        return StatusCode(500);
     }
 }

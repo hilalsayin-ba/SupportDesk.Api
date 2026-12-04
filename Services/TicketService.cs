@@ -93,4 +93,42 @@ public class TicketService : ITicketService
             Ticket = ticket
         };
     }
+
+    public async Task<TicketOperationResult> UpdateStatusAsync(
+    int id, UpdateTicketStatusDto dto)
+    {
+        var ticket = await _context.Tickets.FindAsync(id);
+
+        if (ticket == null)
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.NotFound
+            };
+        }
+
+        _context.Entry(ticket)
+            .Property(t => t.RowVersion)
+            .OriginalValue = dto.RowVersion;
+
+        ticket.Status = dto.Status;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.Conflict
+            };
+        }
+
+        return new TicketOperationResult
+        {
+            Status = TicketOperationStatus.Success,
+            Ticket = ticket
+        };
+    }
 }
