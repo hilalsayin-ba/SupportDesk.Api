@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SupportDesk.Api.Models;
 
 namespace SupportDesk.Api.DTOs;
 
@@ -20,5 +21,5 @@ public class CreateTicketDto
     [Required(ErrorMessage = "Müşteri seçimi zorunludur.")]
     public int CustomerId { get; set; }
 
-    public string Priority { get; set; } = "Orta";
+    public string Priority { get; set; } = TicketPriorities.Medium;
 }

@@ -16,7 +16,7 @@ public class Ticket
     public int? AssignedStaffId { get; set; }
     public User? AssignedStaff { get; set; }
     public string Status { get; set; } = "Yeni";
-    public string Priority { get; set; } = "Orta";
+    public string Priority { get; set; } = TicketPriorities.Medium;
     public DateTime SlaDeadline { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

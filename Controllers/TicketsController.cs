@@ -41,6 +41,14 @@ public class TicketsController : ControllerBase
             });
         }
 
+        if (result.Status == TicketOperationStatus.InvalidPriority)
+        {
+            return BadRequest(new
+            {
+                message = "Geçerli bir öncelik seçilmelidir."
+            });
+        }
+        
         if (result.Status == TicketOperationStatus.Success)
         {
             return Ok(result.Ticket);

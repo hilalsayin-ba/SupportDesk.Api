@@ -64,6 +64,14 @@ public class TicketService : ITicketService
             };
         }
 
+        if (!TicketPriorities.IsValid(dto.Priority))
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.InvalidPriority
+            };
+        }
+
         int slaHours = category.SlaHours;
 
         var ticket = new Ticket

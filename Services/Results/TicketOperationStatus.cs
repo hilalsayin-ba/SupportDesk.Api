@@ -6,5 +6,6 @@ public enum TicketOperationStatus
     NotFound = 2,
     Conflict = 3,
     InvalidStaff = 4,
-    InvalidCategory = 5
+    InvalidCategory = 5,
+    InvalidPriority = 6
 }
