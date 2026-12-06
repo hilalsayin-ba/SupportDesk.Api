@@ -48,7 +48,7 @@ public class TicketsController : ControllerBase
                 message = "Geçerli bir öncelik seçilmelidir."
             });
         }
-        
+
         if (result.Status == TicketOperationStatus.Success)
         {
             return Ok(result.Ticket);
@@ -100,6 +100,14 @@ public class TicketsController : ControllerBase
         if (result.Status == TicketOperationStatus.NotFound)
         {
             return NotFound();
+        }
+
+        if (result.Status == TicketOperationStatus.InvalidStatus)
+        {
+            return BadRequest(new
+            {
+                message = "Geçerli bir durum seçilmelidir."
+            });
         }
 
         if (result.Status == TicketOperationStatus.Conflict)

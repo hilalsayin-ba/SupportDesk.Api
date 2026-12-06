@@ -83,7 +83,7 @@ public class TicketService : ITicketService
             CompanyId = dto.CompanyId,
             CategoryId = dto.CategoryId,
             Priority = dto.Priority,
-            Status = "Yeni",
+            Status = TicketStatuses.New,
             SlaDeadline = DateTime.UtcNow.AddHours(slaHours),
             CreatedAt = DateTime.UtcNow,
             RowVersion = DateTime.UtcNow
@@ -127,9 +127,9 @@ public class TicketService : ITicketService
 
         ticket.AssignedStaffId = staffId;
 
-        if (ticket.Status == "Yeni")
+        if (ticket.Status == TicketStatuses.New)
         {
-            ticket.Status = "İşlemde";
+            ticket.Status = TicketStatuses.InProgress;
         }
 
         try
@@ -161,6 +161,14 @@ public class TicketService : ITicketService
             return new TicketOperationResult
             {
                 Status = TicketOperationStatus.NotFound
+            };
+        }
+
+        if (!TicketStatuses.IsValid(dto.Status))
+        {
+            return new TicketOperationResult
+            {
+                Status = TicketOperationStatus.InvalidStatus
             };
         }
 
