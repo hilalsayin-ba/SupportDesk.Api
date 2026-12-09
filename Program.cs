@@ -8,6 +8,7 @@ using SupportDesk.Api.DTOs;
 using SupportDesk.Api.Models;
 using SupportDesk.Api.Services;
 using SupportDesk.Api.Services.Interfaces;
+using SupportDesk.Api.Services.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +36,7 @@ builder.Services.AddDbContext<SupportDeskDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
 builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<CurrentUserService>();
 
 // Authentication & JWT Yapılandırması
 

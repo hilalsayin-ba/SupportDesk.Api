@@ -4,6 +4,7 @@ using SupportDesk.Api.Models;
 using SupportDesk.Api.Services.Interfaces;
 using SupportDesk.Api.DTOs;
 using SupportDesk.Api.Services.Results;
+using SupportDesk.Api.Services.Security;
 
 namespace SupportDesk.Api.Services;
 
@@ -16,10 +17,27 @@ public class TicketService : ITicketService
         _context = context;
     }
 
-    public async Task<List<TicketListResponseDto>> GetTicketsAsync()
+    public async Task<List<TicketListResponseDto>> GetTicketsAsync(
+    CurrentUser currentUser)
     {
-        return await _context.Tickets
+        var query = _context.Tickets
             .AsNoTracking()
+            .Where(t => t.CompanyId == currentUser.CompanyId);
+
+        query = currentUser.Role switch
+        {
+            UserRoles.Customer =>
+                query.Where(t => t.CustomerId == currentUser.Id),
+
+            UserRoles.SupportStaff =>
+                query.Where(t => t.AssignedStaffId == currentUser.Id),
+
+            UserRoles.Admin => query,
+
+            _ => query.Where(t => false)
+        };
+
+        return await query
             .Select(t => new TicketListResponseDto
             {
                 Id = t.Id,
@@ -38,8 +56,8 @@ public class TicketService : ITicketService
 
                 AssignedStaffId = t.AssignedStaffId,
                 AssignedStaffName = t.AssignedStaff != null
-                    ? t.AssignedStaff.FullName
-                    : null,
+                        ? t.AssignedStaff.FullName
+                        : null,
 
                 Status = t.Status,
                 Priority = t.Priority,
@@ -47,7 +65,7 @@ public class TicketService : ITicketService
                 CreatedAt = t.CreatedAt,
                 RowVersion = t.RowVersion
             })
-            .ToListAsync();
+                .ToListAsync();
     }
 
     public async Task<TicketOperationResult> CreateTicketAsync(

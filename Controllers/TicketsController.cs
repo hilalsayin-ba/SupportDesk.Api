@@ -3,6 +3,8 @@ using SupportDesk.Api.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using SupportDesk.Api.Services.Interfaces;
 using SupportDesk.Api.Services.Results;
+using SupportDesk.Api.Services.Security;
+using SupportDesk.Api.Models;
 
 namespace SupportDesk.Api.Controllers;
 
@@ -12,24 +14,59 @@ namespace SupportDesk.Api.Controllers;
 public class TicketsController : ControllerBase
 {
     private readonly ITicketService _ticketService;
+    private readonly CurrentUserService _currentUserService;
 
-    public TicketsController(ITicketService ticketService)
+    public TicketsController(
+        ITicketService ticketService,
+        CurrentUserService currentUserService)
     {
         _ticketService = ticketService;
+        _currentUserService = currentUserService;
     }
 
     // GET: api/tickets
     [HttpGet]
     public async Task<IActionResult> GetTickets()
     {
-        var tickets = await _ticketService.GetTicketsAsync();
+        var currentUser = await _currentUserService.GetAsync(User);
+
+        if (currentUser == null)
+        {
+            return Unauthorized();
+        }
+
+        if (currentUser.Role != UserRoles.Customer &&
+            currentUser.Role != UserRoles.SupportStaff &&
+            currentUser.Role != UserRoles.Admin)
+        {
+            return Forbid();
+        }
+
+        var tickets = await _ticketService
+            .GetTicketsAsync(currentUser);
+
+        if (currentUser.Role == UserRoles.Customer)
+        {
+            var customerTickets = tickets.Select(t =>
+                new CustomerTicketResponseDto(
+                    t.Id,
+                    t.TicketCode,
+                    t.Title,
+                    t.Description,
+                    t.Status,
+                    t.CreatedAt
+                )).ToList();
+
+            return Ok(customerTickets);
+        }
 
         return Ok(tickets);
     }
+
     // POST: api/tickets (SLA Hesaplamalı Talep Oluşturma)
     [HttpPost]
     public async Task<IActionResult> CreateTicket(
-    [FromBody] CreateTicketDto dto)
+        [FromBody] CreateTicketDto dto)
     {
         var result = await _ticketService.CreateTicketAsync(dto);
 
